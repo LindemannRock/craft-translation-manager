@@ -12,7 +12,9 @@ Translate your [Formie](https://verbb.io/craft-plugins/formie/features) forms wi
 
 Enable Formie integration under **Translation Manager → Settings → Integrations** → **Enable Formie Integration**. Once it's on, saving a form captures its translatable strings into the `formie` category.
 
-The Craft 5 integration is verified with Formie 3.1.14+.
+On Formie 3.1.14 and later in the 3.x line, the stock templates look up authored form text in the `formie` translation category.
+
+On Formie 4.2, you can capture source text, edit translations, rescan forms and generate `formie.php` files. Formie’s stock templates display authored labels, placeholders, messages and options from the form itself. For example, a translated label can appear in Translation Manager and in the generated file while the stock form still shows its original label. Custom templates that explicitly look up the source text with `|t('formie')` can read the Translation Manager value. Formie-owned interface strings still use the `formie` category.
 
 See [Integrations overview](overview.md) for the shared provider lifecycle, permissions, generation, maintenance, and import/export behavior.
 
@@ -28,7 +30,7 @@ Formie strings are captured automatically when you:
 - Configure subfield labels (Address, Name, Date fields)
 - Set up table columns, repeater buttons, or heading text
 
-Captured strings are stored under the `formie` category. How they render on the frontend depends on the selected **Runtime Translation Source**:
+Captured strings are stored under the `formie` category. When a template looks up text in this category, the lookup uses the selected **Runtime Translation Source**:
 
 - `php-files` — Formie values come from `translations/{language}/formie.php`.
 - `database` — Formie values come only from translated Translation Manager rows.

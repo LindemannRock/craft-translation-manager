@@ -18,6 +18,24 @@ use lindemannrock\translationmanager\tests\TestCase;
  */
 final class FormieIntegrationContextTest extends TestCase
 {
+    public function testFormieFieldInstructionsAndValidationOverridesKeepTheirSourceContexts(): void
+    {
+        $field = new \verbb\formie\fields\SingleLineText([
+            'handle' => 'name',
+            'instructions' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'Full name', 'marks' => [['type' => 'bold']]],
+            ]]],
+            'validationMessages' => ['required' => 'Enter a name', 'match' => 'Check the format'],
+        ]);
+        $integration = new FormieIntegration();
+        $method = new \ReflectionMethod($integration, 'collectFieldEntries');
+        $entries = array_column($method->invoke($integration, 'contact', $field), 'text', 'context');
+
+        self::assertSame('<strong>Full name</strong>', $entries['formie.contact.name.instructions']);
+        self::assertSame('Enter a name', $entries['formie.contact.name.error']);
+        self::assertSame('Check the format', $entries['formie.contact.name.validation.match']);
+    }
+
     public function testMultiPageButtonContextsIncludePageIndex(): void
     {
         $integration = new FormieIntegration();

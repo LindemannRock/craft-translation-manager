@@ -289,10 +289,11 @@ class FormieIntegration extends BaseIntegration
         }
 
         // IMPORTANT: read RAW settings — getters can return translated content.
-        if ($form->settings->submitActionMessage ?? false) {
+        $successMessage = $form->settings->successMessage ?? $form->settings->submitActionMessage ?? null;
+        if ($successMessage) {
             $this->addEntry(
                 $entries,
-                $this->convertTipTapToHtml($form->settings->submitActionMessage),
+                $this->convertTipTapToHtml($successMessage),
                 "formie.{$formHandle}.message.submit"
             );
         }
@@ -354,11 +355,24 @@ class FormieIntegration extends BaseIntegration
         $this->addEntry($entries, property_exists($field, 'label') ? $field->label : null, "{$context}.label");
         $this->addEntry($entries, property_exists($field, 'instructions') ? $field->instructions : null, "{$context}.instructions");
         $this->addEntry($entries, property_exists($field, 'placeholder') ? $field->placeholder : null, "{$context}.placeholder");
-        $this->addEntry($entries, property_exists($field, 'errorMessage') ? $field->errorMessage : null, "{$context}.error");
+        $this->collectValidationEntries($entries, $field, $context);
 
         array_push($entries, ...$this->collectFieldTypeSpecificEntries($formHandle, $field));
 
         return $entries;
+    }
+
+    private function collectValidationEntries(array &$entries, object $field, string $context): void
+    {
+        if (property_exists($field, 'validationMessages')) {
+            foreach ($field->validationMessages as $key => $message) {
+                $suffix = $key === 'required' ? 'error' : "validation.{$key}";
+                $this->addEntry($entries, $message, "{$context}.{$suffix}");
+            }
+            return;
+        }
+
+        $this->addEntry($entries, $field->errorMessage ?? null, "{$context}.error");
     }
 
     /**
@@ -366,6 +380,10 @@ class FormieIntegration extends BaseIntegration
      */
     private function addEntry(array &$entries, mixed $text, string $context): void
     {
+        if ($text instanceof \verbb\formie\models\RichText) {
+            $text = $text->isEmpty() ? '' : $text->toHtml();
+        }
+
         if (!is_scalar($text)) {
             return;
         }
@@ -664,7 +682,7 @@ class FormieIntegration extends BaseIntegration
             $this->addEntry($entries, $subField->label, "{$contextPrefix}.label");
             $this->addEntry($entries, $subField->instructions, "{$contextPrefix}.instructions");
             $this->addEntry($entries, property_exists($subField, 'placeholder') ? $subField->placeholder : null, "{$contextPrefix}.placeholder");
-            $this->addEntry($entries, property_exists($subField, 'errorMessage') ? $subField->errorMessage : null, "{$contextPrefix}.error");
+            $this->collectValidationEntries($entries, $subField, $contextPrefix);
             $this->collectOptionEntries($entries, "{$contextPrefix}.option", property_exists($subField, 'options') ? $subField->options : null);
         }
 
@@ -720,13 +738,16 @@ class FormieIntegration extends BaseIntegration
             // Get the Rendering service to access default translation strings
             $renderingService = \verbb\formie\Formie::getInstance()->getRendering();
 
-            if (!method_exists($renderingService, 'getFrontEndJsTranslations')) {
+            if (method_exists($renderingService, 'getBrowserJsTranslations')) {
+                $defaultStrings = $renderingService->getBrowserJsTranslations();
+            } elseif (method_exists($renderingService, 'getFrontEndJsTranslations')) {
+                $defaultStrings = $renderingService->getFrontEndJsTranslations();
+            } else {
                 return [];
             }
 
             // Get the default translation strings
             // Returns array like: ['{attribute} cannot be blank.' => 'Translated text']
-            $defaultStrings = $renderingService->getFrontEndJsTranslations();
             $usedDefaultKeys = [];
 
             // Create translations for each default string
@@ -806,6 +827,10 @@ class FormieIntegration extends BaseIntegration
      */
     private function convertTipTapToHtml($content): string
     {
+        if ($content instanceof \verbb\formie\models\RichText) {
+            return $content->isEmpty() ? '' : $content->toHtml();
+        }
+
         if (empty($content)) {
             return '';
         }
