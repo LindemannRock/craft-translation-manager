@@ -52,11 +52,11 @@ Dropdown, Radio, Checkboxes, Categories, Entries, Products, Tags, Users — capt
 
 - **Address** — all enabled subfield labels and placeholders (Address Line 1/2/3, City, State, ZIP, Country)
 - **Name** — Prefix, First, Middle, Last
-- **Date** — Day, Month, Year, Hour, Minute, Second, AM/PM labels
+- **Date** — on Formie 4, authored labels on enabled children in the active layout, including Day, Month, Year, Hour, Minute, Second, and AM/PM
 - **Table** — column headings, each column's dropdown option labels, "Add Row" button text
-- **Repeater** — Add/Remove button labels
+- **Repeater** — the authored Add row label on Formie 4 and the Add/Remove labels on Formie 3
 - **Agree** — description text, checked/unchecked values
-- **Recipients** — recipient option labels
+- **Recipients** — recipient option display labels. Routing addresses, values, and tokens stay out of the catalog
 - **Heading** — heading text content
 - **Group** — all nested field translations (recursive)
 

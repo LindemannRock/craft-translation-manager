@@ -410,8 +410,6 @@ class FormieIntegration extends BaseIntegration
         $context = "formie.{$formHandle}.{$fieldHandle}";
         // Formie's Date field can throw while building nested sub-fields when
         // fixed date limits are still strings during the form-save response.
-        // The legacy property path below captures Date sub-field labels without
-        // invoking Formie's Date sub-field builder.
         $nestedFieldEntries = $fieldClass === 'verbb\formie\fields\Date' ? [] : $this->collectNestedSubFieldEntries($formHandle, $field);
         $tableColumnEntries = $this->collectTableColumnEntries($formHandle, $field);
 
@@ -450,12 +448,33 @@ class FormieIntegration extends BaseIntegration
 
             case 'verbb\formie\fields\Address':
             case 'verbb\formie\fields\Name':
-            case 'verbb\formie\fields\Date':
                 if ($nestedFieldEntries !== []) {
                     break;
                 }
 
                 array_push($entries, ...$this->collectLegacyCompoundFieldEntries($formHandle, $field));
+                break;
+
+            case 'verbb\formie\fields\Date':
+                if (!property_exists($field, 'layouts')) {
+                    array_push($entries, ...$this->collectLegacyCompoundFieldEntries($formHandle, $field));
+                    break;
+                }
+
+                // Only the active layout is displayed. Read its stored labels without building children.
+                $layout = $field->displayType;
+                if ($layout === 'datePicker') {
+                    $layout = ($field->collectMode ?? null) === 'range' ? 'calendarRange' : 'calendar';
+                }
+
+                foreach ($field->layouts[$layout] ?? [] as $row) {
+                    foreach ($row['fields'] ?? [] as $child) {
+                        if (!($child['enabled'] ?? true) || ($child['visibility'] ?? null) === 'disabled' || empty($child['handle'])) {
+                            continue;
+                        }
+                        $this->addEntry($entries, $child['label'] ?? null, "{$context}.{$child['handle']}.label");
+                    }
+                }
                 break;
 
             case 'verbb\formie\fields\Html':
@@ -467,8 +486,9 @@ class FormieIntegration extends BaseIntegration
                 break;
 
             case 'verbb\formie\fields\Recipients':
-                if (property_exists($field, 'sources') && is_array($field->sources)) {
-                    foreach ($field->sources as $source) {
+                $sources = property_exists($field, 'optionsMode') ? ($field->options ?? []) : ($field->sources ?? []);
+                if (is_array($sources)) {
+                    foreach ($sources as $source) {
                         $this->addEntry($entries, is_array($source) ? ($source['label'] ?? null) : null, "{$context}.recipient");
                     }
                 }
@@ -479,7 +499,7 @@ class FormieIntegration extends BaseIntegration
                 break;
 
             case 'verbb\formie\fields\Repeater':
-                $this->addEntry($entries, property_exists($field, 'addLabel') ? $field->addLabel : null, "{$context}.addLabel");
+                $this->addEntry($entries, $field->addRowLabel ?? $field->addLabel ?? null, "{$context}.addLabel");
                 $this->addEntry($entries, property_exists($field, 'removeLabel') ? $field->removeLabel : null, "{$context}.removeLabel");
                 break;
 

@@ -36,6 +36,8 @@ php craft translation-manager/translations/capture-provider formie
 ddev craft translation-manager/translations/capture-provider formie
 ```
 
+For an existing Formie 4 form, run the command above to pick up Date subfield labels, Recipients option labels, and Repeater **Add row** text. If a Date label is still missing, check that its child is enabled in the active layout. Rescanning preserves translations you have already edited.
+
 Freeform:
 
 ```bash title="PHP"
