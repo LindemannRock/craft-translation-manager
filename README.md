@@ -45,7 +45,7 @@ and Freeform forms.
 - [Base](https://github.com/LindemannRock/craft-plugin-base) 5.40+ (required)
 - [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21+ (required by Composer; install in CP for log viewing)
 
-Optional form integrations are verified with Formie 3.1.14+ and Freeform 5.15.6.1+ for Craft 5.
+On Craft 5, Translation Manager supports Formie 3.x from 3.1.14, Formie 4.x from 4.2.0, and Freeform 5.x from 5.15.6.1.
 
 ## Installation
 
