@@ -38,6 +38,17 @@ class LocaleMappingPhpMessageSource extends PhpMessageSource
      */
     protected function loadMessages($category, $language)
     {
+        return $this->getCatalogMessages($category, $language);
+    }
+
+    /**
+     * Read managed messages without triggering missing-message capture or plugin defaults.
+     *
+     * @return array<string,string>
+     * @since 5.37.0
+     */
+    public function getCatalogMessages(string $category, string $language): array
+    {
         // Apply locale mapping if configured
         if (isset($this->localeMapping[$language])) {
             $language = $this->localeMapping[$language];

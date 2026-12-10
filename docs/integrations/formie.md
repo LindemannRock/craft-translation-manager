@@ -14,7 +14,9 @@ Enable Formie integration under **Translation Manager → Settings → Integrati
 
 On Formie 3.1.14 and later in the 3.x line, the stock templates look up authored form text in the `formie` translation category.
 
-On Formie 4.2, you can capture source text, edit translations, rescan forms and generate `formie.php` files. Formie’s stock templates display authored labels, placeholders, messages and options from the form itself. For example, a translated label can appear in Translation Manager and in the generated file while the stock form still shows its original label. Custom templates that explicitly look up the source text with `|t('formie')` can read the Translation Manager value. Formie-owned interface strings still use the `formie` category.
+On Formie 4, the default server-rendered form uses the active Craft site's catalog for field labels and placeholders. When a visitor submits the form, custom field validation messages, the general error banner, and the success message use the same catalog. Translate an English phrase once to share it across forms. Keep formatting and Formie placeholders such as `{label}` or `{field:answer}` in the translation so Formie can insert the current label or submitted answer.
+
+Explicit wording set in Formie for that site takes precedence for each property. When a translation is missing, Formie uses its usual wording. English source forms and submitted values remain available as authored and entered. Other captured text, including option labels and buttons, still depends on how the template renders it.
 
 See [Integrations overview](overview.md) for the shared provider lifecycle, permissions, generation, maintenance, and import/export behavior.
 

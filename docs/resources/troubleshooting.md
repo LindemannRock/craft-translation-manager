@@ -64,6 +64,10 @@ If provider strings are captured but still render in the source language, regene
 
 **Excluded**: Text with Twig syntax (`{{`, `{%`, `{#`) is automatically excluded.
 
+## A Formie 4 label or message still shows English
+
+Check the language of the Craft site serving the form and the translation in the `formie` category. With the PHP files runtime source, generate that language’s `formie.php` after editing the catalog. If just one form still differs, check whether it has explicit wording for that property in Formie’s site settings. To check, open the form on that site and submit it with a required field empty. A label saved for the site should appear on both pages. The field error and banner can still use the shared catalog when they have no site-specific wording.
+
 ## Import Blocked by Security
 
 - Use UTF-8 encoding with proper headers

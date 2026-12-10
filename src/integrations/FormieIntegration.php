@@ -10,6 +10,8 @@
 
 namespace lindemannrock\translationmanager\integrations;
 
+use Craft;
+use craft\web\Request;
 use lindemannrock\base\helpers\PluginHelper;
 use yii\base\Event;
 
@@ -54,6 +56,30 @@ class FormieIntegration extends BaseIntegration
         if (!$this->isAvailable()) {
             $this->logInfo("FormieIntegration: Not available - Formie plugin not found or not enabled");
             return;
+        }
+
+        $request = Craft::$app->getRequest();
+        if ($request instanceof Request && class_exists(\verbb\formie\services\SubmissionWorkflow::class)) {
+            $runtime = new FormieRuntimeTranslations();
+            $apply = function(\verbb\formie\elements\Form $form, bool $forSubmission = false) use ($request, $runtime): void {
+                if ($request->getIsSiteRequest() && !$this->isFormExcluded($form->handle, $form->title)) {
+                    $runtime->apply($form, Craft::$app->getSites()->getCurrentSite(), $forSubmission);
+                }
+            };
+            Event::on(
+                \verbb\formie\services\Rendering::class,
+                \verbb\formie\services\Rendering::EVENT_MODIFY_FORM_RENDER_OPTIONS,
+                static fn(\verbb\formie\events\ModifyFormRenderOptionsEvent $event) => $apply($event->form),
+            );
+            Event::on(
+                \verbb\formie\services\SubmissionWorkflow::class,
+                \verbb\formie\services\SubmissionWorkflow::EVENT_BEFORE_STAGE,
+                static function(\verbb\formie\events\SubmissionWorkflowStageEvent $event) use ($apply): void {
+                    if ($event->command?->isInteractive()) {
+                        $apply($event->command->form, true);
+                    }
+                },
+            );
         }
 
         // Listen to form save events

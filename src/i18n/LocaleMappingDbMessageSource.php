@@ -50,6 +50,17 @@ class LocaleMappingDbMessageSource extends MessageSource
      */
     protected function loadMessages($category, $language): array
     {
+        return $this->getCatalogMessages($category, $language);
+    }
+
+    /**
+     * Read managed messages without triggering missing-message capture or plugin defaults.
+     *
+     * @return array<string,string>
+     * @since 5.37.0
+     */
+    public function getCatalogMessages(string $category, string $language): array
+    {
         $language = $this->mapLanguage((string)$language);
 
         /** @var list<array{translationKey:string,translation:string}> $rows */

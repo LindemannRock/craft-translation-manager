@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const approvedCustomerArchiveFileCount = 103;
+export const approvedCustomerArchiveFileCount = 104;
 const activeTemporaryPaths = new Set();
 let signalHandlersInstalled = false;
 
@@ -52,6 +52,7 @@ export function validateArchiveMembers(members) {
         'composer.json',
         'src/TranslationManager.php',
         'src/config.php',
+        'src/integrations/FormieRuntimeTranslations.php',
         'src/migrations/Install.php',
         'src/migrations/m260828_000000_drop_auto_save_delay.php',
         'src/services/BackupService.php',

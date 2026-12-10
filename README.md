@@ -24,6 +24,7 @@ and Freeform forms.
 
 - **Multi-Language Site Support** — manage one key across any site/language combination with locale variant support
 - **Multi-Category Support** — multiple translation categories (site, emails, errors) with separate file generation
+- **Shared Formie 4 wording** — translate a field label, placeholder, validation message, error banner, or thank-you message once per language and reuse it across forms.
 - **Formie and Freeform Integration** — automatic capture of form fields, options, labels, messages, and button text
 - **Smart Deduplication** — each unique text stored once, context updated automatically
 - **Capture Missing Translations** — when enabled, auto-add translations at runtime when `|t()` encounters unknown strings
