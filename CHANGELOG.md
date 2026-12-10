@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.37.0](https://github.com/LindemannRock/craft-translation-manager/compare/v5.36.0...v5.37.0) (2026-12-10)
+
+
+### Added
+
+* **integrations:** apply shared translations to Formie 4 forms ([0b9890f](https://github.com/LindemannRock/craft-translation-manager/commit/0b9890fe142752638fc73aff1fbd0fc2f9882c89))
+* **integrations:** support Formie 4 translation capture ([b52a499](https://github.com/LindemannRock/craft-translation-manager/commit/b52a49905510fdb25a65d669a78c162ecd7c6231))
+
+
+### Fixed
+
+* **integrations:** capture Formie Date, Recipients and Repeater labels ([a65ae3d](https://github.com/LindemannRock/craft-translation-manager/commit/a65ae3dee887531e53f98cd0fb4ee3c985b91330))
+
 ## [5.36.0](https://github.com/LindemannRock/craft-translation-manager/compare/v5.35.1...v5.36.0) - 2026-11-27
 
 
