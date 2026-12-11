@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.37.1](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.0...v5.37.1) (2026-12-11)
+
+
+### Fixed
+
+* **backups:** prevent duplicate scheduled backups on replay ([beb153e](https://github.com/LindemannRock/craft-translation-manager/commit/beb153e5654a569a731078ef9e85b9ef129d1f02))
+* **deps:** require Craft 5.12.6, Base 5.41.1 and Logging Library 5.21.2 ([0975b30](https://github.com/LindemannRock/craft-translation-manager/commit/0975b3082cd56a302358a93e0f253bdf0aaed4e5))
+
 ## [5.37.0](https://github.com/LindemannRock/craft-translation-manager/compare/v5.36.0...v5.37.0) - 2026-12-10
 
 
