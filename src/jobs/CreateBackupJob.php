@@ -12,6 +12,7 @@ namespace lindemannrock\translationmanager\jobs;
 
 use Craft;
 use craft\queue\BaseJob;
+use craft\queue\Queue;
 use lindemannrock\base\traits\QueueTtrTrait;
 use lindemannrock\logginglibrary\traits\LoggingTrait;
 use lindemannrock\translationmanager\TranslationManager;
@@ -42,6 +43,12 @@ class CreateBackupJob extends BaseJob implements RetryableJobInterface
      * @since 5.35.0
      */
     public string $recurringOwner = '';
+
+    /**
+     * @var string|null Backup basename assigned when this occurrence is queued
+     * @since 5.38.0
+     */
+    public ?string $occurrenceName = null;
 
     /**
      * @var string|null Next run time display string
@@ -90,19 +97,27 @@ class CreateBackupJob extends BaseJob implements RetryableJobInterface
     public function execute($queue): void
     {
         if ($this->isRecurringScheduledBackup()) {
-            TranslationManager::$plugin->scheduledBackups->runOccurrence(fn() => $this->createBackup());
+            $name = $this->occurrenceName;
+            if ($name === null && $queue instanceof Queue) {
+                // A pre-deployment payload has no name. The reservation ID and stored label
+                // survive redelivery, even if an overlapping worker already acknowledged the row.
+                $name = 'queued-' . hash('sha256', $queue->getJobId() . ':' . $this->nextRunTime);
+            }
+            TranslationManager::$plugin->scheduledBackups->runOccurrence(fn() => $this->createBackup($name));
             return;
         }
 
         $this->createBackup();
     }
 
-    private function createBackup(): void
+    private function createBackup(?string $occurrenceName = null): void
     {
         $backupService = TranslationManager::getInstance()->backup;
         
         // Create the backup
-        $backupPath = $backupService->createBackup($this->reason);
+        $backupPath = $occurrenceName === null
+            ? $backupService->createBackup($this->reason)
+            : $backupService->createScheduledBackup($occurrenceName);
         
         if ($backupPath !== null) {
             $this->logInfo('Scheduled backup created successfully', [

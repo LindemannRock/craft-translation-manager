@@ -57,6 +57,8 @@ return [
 
 Scheduled backups normally run through Craft's queue. Translation Manager keeps one delayed scheduled-backup chain for the next run and creates its successor after a completed backup or a successful empty-state no-op. An operational backup failure is reported as a failed job and does not masquerade as success. On queue transports with a bounded delay, the plugin relays the wait through intermediate queue handoffs; those handoffs do not create backups. Local and other non-SQS queue transports retain the complete native delay. Run a queue worker with `queue/listen` or a cron-driven `queue/run` so scheduled backups fire on time.
 
+If a worker stops while creating a scheduled backup, Craft can deliver the same job again. Translation Manager keeps the first completed snapshot, including its generated PHP files, even if translations have since changed. If publication was interrupted, the worker clears that occurrence’s staging files before taking a fresh snapshot. An empty catalog at that point skips creation and the schedule continues.
+
 Craft stores a scheduled backup's queue description when the row is queued, so date/time format changes apply to newly queued rows; existing delayed rows keep their old label until they run or are requeued. Queue labels stay compact: numeric months render numerically, while short and long month settings both render as short month names.
 
 ## Console commands

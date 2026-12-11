@@ -183,6 +183,7 @@ final class ScheduledBackupScheduler extends Component
                 'reason' => 'scheduled',
                 'reschedule' => true,
                 'nextRunTime' => $nextRunTime,
+                'occurrenceName' => $nextRun->format('Y-m-d_H-i-s') . '_' . bin2hex(random_bytes(16)),
                 'recurringOwner' => self::RECURRING_OWNER,
             ]),
             targetTimestamp: $nextRun->getTimestamp(),

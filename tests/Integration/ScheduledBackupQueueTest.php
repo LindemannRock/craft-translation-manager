@@ -294,6 +294,7 @@ final class ScheduledBackupQueueTest extends TestCase
             'reschedule' => true,
             'recurringOwner' => ScheduledBackupScheduler::RECURRING_OWNER,
             'nextRunTime' => $nextRunTime,
+            'occurrenceName' => '2026-08-17_00-00-00_' . bin2hex(random_bytes(16)),
         ]);
 
         self::assertSame(
@@ -311,6 +312,7 @@ final class ScheduledBackupQueueTest extends TestCase
         self::assertSame('scheduled', $serialized->reason);
         self::assertTrue($serialized->reschedule);
         self::assertSame(ScheduledBackupScheduler::RECURRING_OWNER, $serialized->recurringOwner);
+        self::assertSame($job->occurrenceName, $serialized->occurrenceName);
         self::assertSame(1024, (int)$row['priority']);
         self::assertSame(1800, (int)$row['ttr']);
     }
@@ -1063,6 +1065,7 @@ final class ScheduledBackupQueueTest extends TestCase
             'reschedule' => true,
             'recurringOwner' => ScheduledBackupScheduler::RECURRING_OWNER,
             'nextRunTime' => $nextRunTime,
+            'occurrenceName' => '2026-08-17_00-00-00_' . bin2hex(random_bytes(16)),
         ]);
     }
 
@@ -1242,6 +1245,11 @@ final class RecordingBackupService extends BackupService
     /** @var list<string> */
     public array $events = [];
     public ?\Closure $onCreate = null;
+
+    public function createScheduledBackup(string $occurrenceName): ?string
+    {
+        return $this->createBackup('scheduled');
+    }
 
     public function createBackup(?string $reason = null): ?string
     {

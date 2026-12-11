@@ -82,11 +82,37 @@ class BackupService extends Component
      */
     public function createBackup(?string $reason = null): ?string
     {
-        $effectiveReason = $reason ?? 'manual';
+        return $this->writeBackup($reason ?? 'manual', null);
+    }
+
+    /**
+     * Publish or recover one occurrence under the scheduler's lifecycle lock.
+     *
+     * @internal
+     * @since 5.38.0
+     */
+    public function createScheduledBackup(string $occurrenceName): ?string
+    {
+        if (!$this->isScheduledOccurrenceName($occurrenceName)) {
+            throw new \InvalidArgumentException('Invalid scheduled backup name.');
+        }
+
+        return $this->writeBackup('scheduled', $occurrenceName);
+    }
+
+    private function writeBackup(string $effectiveReason, ?string $occurrenceName): ?string
+    {
         $reasonText = $this->getDisplayReason($effectiveReason);
 
         try {
             $subfolder = $this->getFolderForReason($effectiveReason);
+
+            if ($occurrenceName !== null) {
+                $published = $this->recoverScheduledBackup($subfolder . '/' . $occurrenceName);
+                if ($published !== null) {
+                    return $published;
+                }
+            }
 
             $timestamp = $this->createBackupTimestamp();
             $date = date('Y-m-d_H-i-s', $timestamp);
@@ -111,7 +137,7 @@ class BackupService extends Component
             ]);
 
             $backupId = $this->createBackupEntropy();
-            $backupName = $date . '_' . $backupId;
+            $backupName = $occurrenceName ?? $date . '_' . $backupId;
 
             // Create metadata
             $identity = strtolower($effectiveReason) === 'scheduled'
@@ -145,9 +171,9 @@ class BackupService extends Component
 
             // Use volume storage if configured
             if ($useVolume) {
-                return $this->createVolumeBackup($subfolder . '/' . $backupName, $metadata, $formieTranslations, $siteTranslations, $this->getVolume());
+                return $this->createVolumeBackup($subfolder . '/' . $backupName, $metadata, $formieTranslations, $siteTranslations, $this->getVolume(), $occurrenceName !== null);
             } else {
-                return $this->createLocalBackup($subfolder . '/' . $backupName, $metadata, $formieTranslations, $siteTranslations);
+                return $this->createLocalBackup($subfolder . '/' . $backupName, $metadata, $formieTranslations, $siteTranslations, $occurrenceName !== null);
             }
         } catch (UserException $e) {
             throw $e;
@@ -173,6 +199,51 @@ class BackupService extends Component
         return bin2hex(random_bytes(16));
     }
 
+    private function stagingPath(string $finalPath, bool $recurring): string
+    {
+        $suffix = $recurring ? 'scheduled' : $this->createBackupEntropy();
+        return dirname($finalPath) . '/.' . basename($finalPath) . '.staging-' . $suffix;
+    }
+
+    private function recoverScheduledBackup(string $name): ?string
+    {
+        if (!$this->isUsingVolumeStorage()) {
+            $path = rtrim($this->getBackupPath(), '/') . '/' . $name;
+            $this->removeOwnedLocalDirectory($this->stagingPath($path, true));
+            // The local rename publishes the entire validated directory atomically.
+            return is_dir($path) ? $path : null;
+        }
+
+        $volume = $this->getVolume();
+        $path = self::VOLUME_BACKUP_ROOT . '/' . $name;
+        $stage = $this->stagingPath($path, true);
+        $hasStage = $volume->directoryExists($stage);
+        $published = false;
+        if ($volume->directoryExists($path)) {
+            // Volume adapters can promote individual members in any order.
+            $files = $this->readBackupManifest($this->buildBackupManifest($path, $volume), $volume);
+            $metadata = json_decode($files['metadata.json'] ?? '', true);
+            unset($files['metadata.json']);
+            $published = isset($metadata['memberHashes']) && $metadata['memberHashes'] === $this->memberHashes($files);
+            if (!$published) {
+                if (!$hasStage) {
+                    throw new \RuntimeException('Completed scheduled volume backup failed verification.');
+                }
+                $volume->deleteDirectory($path);
+            }
+        }
+        if ($hasStage) {
+            $volume->deleteDirectory($stage);
+        }
+        return $published ? $path : null;
+    }
+
+    /** @param array<string, string> $files @return array<string, string> */
+    private function memberHashes(array $files): array
+    {
+        return array_map(static fn(string $bytes): string => hash('sha256', $bytes), $files);
+    }
+
     /**
      * Create a backup using canonical Craft volume storage.
      */
@@ -182,10 +253,11 @@ class BackupService extends Component
         array $formieTranslations,
         array $siteTranslations,
         Volume $volume,
+        bool $recurring,
     ): string {
         $finalPath = self::VOLUME_BACKUP_ROOT . '/' . $backupDir;
         $parentPath = dirname($finalPath);
-        $stagingPath = $parentPath . '/.' . basename($finalPath) . '.staging-' . $this->createBackupEntropy();
+        $stagingPath = $this->stagingPath($finalPath, $recurring);
         $backupId = (string)$metadata['backupId'];
         $finalOwned = false;
 
@@ -203,7 +275,7 @@ class BackupService extends Component
                 throw new \RuntimeException("Unable to create the owned backup staging directory: {$stagingPath}.");
             }
 
-            $files = $this->buildBackupFiles($metadata, $formieTranslations, $siteTranslations);
+            $files = $this->buildBackupFiles($metadata, $formieTranslations, $siteTranslations, $recurring);
             foreach ($files as $relativePath => $content) {
                 $directory = dirname($stagingPath . '/' . $relativePath);
                 $this->ensureVolumeDirectory($volume, $directory);
@@ -244,12 +316,12 @@ class BackupService extends Component
     /**
      * Create backup using local storage
      */
-    private function createLocalBackup(string $backupDir, array $metadata, array $formieTranslations, array $siteTranslations): string
+    private function createLocalBackup(string $backupDir, array $metadata, array $formieTranslations, array $siteTranslations, bool $recurring): string
     {
         $basePath = rtrim(TranslationManager::getInstance()->getSettings()->getBackupPath(), '/');
         $finalPath = $basePath . '/' . $backupDir;
         $parentPath = dirname($finalPath);
-        $stagingPath = $parentPath . '/.' . basename($finalPath) . '.staging-' . $this->createBackupEntropy();
+        $stagingPath = $this->stagingPath($finalPath, $recurring);
         $backupId = (string)$metadata['backupId'];
         $finalOwned = false;
 
@@ -319,7 +391,7 @@ class BackupService extends Component
      *
      * @return array<string, string>
      */
-    private function buildBackupFiles(array $metadata, array $formieTranslations, array $siteTranslations): array
+    private function buildBackupFiles(array $metadata, array $formieTranslations, array $siteTranslations, bool $recordHashes = false): array
     {
         $formieContent = $formieTranslations !== []
             ? Json::encode($formieTranslations, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
@@ -337,9 +409,7 @@ class BackupService extends Component
             'siteSize' => strlen($siteContent),
         ]);
 
-        $files = [
-            'metadata.json' => Json::encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
-        ];
+        $files = [];
         if ($formieTranslations !== []) {
             $files['formie-translations.json'] = $formieContent;
         }
@@ -351,6 +421,11 @@ class BackupService extends Component
             $files[$relativePath] = $content;
         }
 
+        if ($recordHashes) {
+            ksort($files, SORT_STRING);
+            $metadata['memberHashes'] = $this->memberHashes($files);
+        }
+        $files['metadata.json'] = Json::encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         ksort($files, SORT_STRING);
         return $files;
     }
@@ -729,7 +804,15 @@ class BackupService extends Component
             }
         }
 
+        if ($folder === 'scheduled' && $this->isScheduledOccurrenceName($timestamp)) {
+            return true;
+        }
         return preg_match('/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:_[a-f0-9]{32})?$/', $timestamp) === 1;
+    }
+
+    private function isScheduledOccurrenceName(string $name): bool
+    {
+        return preg_match('/^(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_[a-f0-9]{32}|queued-[a-f0-9]{64})$/D', $name) === 1;
     }
 
     private function throwStorageUnavailable(string $operation, Throwable $e, ?string $volumeUid = null): never
