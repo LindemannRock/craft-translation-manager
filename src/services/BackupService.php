@@ -89,7 +89,7 @@ class BackupService extends Component
      * Publish or recover one occurrence under the scheduler's lifecycle lock.
      *
      * @internal
-     * @since 5.38.0
+     * @since 5.37.1
      */
     public function createScheduledBackup(string $occurrenceName): ?string
     {

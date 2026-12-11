@@ -3,9 +3,9 @@
 # Translation Manager Plugin for Craft CMS
 
 [![Latest Version](https://img.shields.io/packagist/v/lindemannrock/craft-translation-manager.svg)](https://packagist.org/packages/lindemannrock/craft-translation-manager)
-[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.3%2B-orange.svg)](https://craftcms.com/)
+[![Craft CMS](https://img.shields.io/badge/Craft%20CMS-5.12.6%2B-orange.svg)](https://craftcms.com/)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)](https://php.net/)
-[![Logging Library](https://img.shields.io/badge/Logging%20Library-5.21%2B-green.svg)](https://github.com/LindemannRock/craft-logging-library)
+[![Logging Library](https://img.shields.io/badge/Logging%20Library-5.21.2%2B-green.svg)](https://github.com/LindemannRock/craft-logging-library)
 [![License](https://img.shields.io/packagist/l/lindemannrock/craft-translation-manager.svg)](LICENSE.md)
 
 Localize your Craft interface and Formie & Freeform forms across every language — from the Control Panel.
@@ -40,10 +40,10 @@ and Freeform forms.
 
 ## Requirements
 
-- Craft CMS 5.12.3+
+- Craft CMS 5.12.6+
 - PHP 8.2+
-- [Base](https://github.com/LindemannRock/craft-plugin-base) 5.40+ (required)
-- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21+ (required by Composer; install in CP for log viewing)
+- [Base](https://github.com/LindemannRock/craft-plugin-base) 5.41.1+ (required by Composer)
+- [Logging Library](https://github.com/LindemannRock/craft-logging-library) 5.21.2+ (required by Composer; install in CP for log viewing)
 
 On Craft 5, Translation Manager supports Formie 3.x from 3.1.14, Formie 4.x from 4.2.0, and Freeform 5.x from 5.15.6.1.
 

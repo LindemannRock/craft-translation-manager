@@ -23,7 +23,7 @@ use Symfony\Component\Process\Process;
 /**
  * Replay the scheduler's serialized row through independent Craft database workers.
  *
- * @since 5.38.0
+ * @since 5.37.1
  */
 final class ScheduledBackupReplayTest extends TestCase
 {

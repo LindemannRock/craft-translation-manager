@@ -46,7 +46,7 @@ class CreateBackupJob extends BaseJob implements RetryableJobInterface
 
     /**
      * @var string|null Backup basename assigned when this occurrence is queued
-     * @since 5.38.0
+     * @since 5.37.1
      */
     public ?string $occurrenceName = null;
 
