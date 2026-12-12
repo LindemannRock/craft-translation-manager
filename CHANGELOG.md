@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.37.2](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.1...v5.37.2) - 2026-12-12
+
+
+### Fixed
+
+* **deps:** require Formie 4.2.1 for integration tests ([589cf73](https://github.com/LindemannRock/craft-translation-manager/commit/589cf73907c29205df4e5cbec043131015c69447))
+* **integrations:** translate Formie choices and preserve messages across rescans ([ed434bf](https://github.com/LindemannRock/craft-translation-manager/commit/ed434bfb6cbd853168544307940a29f72aaba7f5))
+
 ## [5.37.1](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.0...v5.37.1) - 2026-12-11
 
 
