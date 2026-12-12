@@ -93,6 +93,8 @@ test('Composer declares the release dependency and directly invoked PHPStan floo
     assert.equal(composer.require['craftcms/cms'], '^5.12.6');
     assert.equal(composer.require['lindemannrock/craft-plugin-base'], '^5.41.1');
     assert.equal(composer.require['lindemannrock/craft-logging-library'], '^5.21.2');
+    assert.equal(composer.require['verbb/formie'], undefined);
+    assert.equal(composer['require-dev']['verbb/formie'], '^4.2.1');
     assert.equal(composer['require-dev']['craftcms/phpstan'], 'dev-main');
     assert.equal(composer['require-dev']['phpstan/phpstan'], '^1.12.33');
 });

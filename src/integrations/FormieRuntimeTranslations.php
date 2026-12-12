@@ -155,7 +155,7 @@ final class FormieRuntimeTranslations
      * Translate the display rows after Formie has generated their signed values.
      *
      * @internal
-     * @since 5.38.0
+     * @since 5.37.2
      */
     public function applyRecipientLabels(TemplateEvent $event): void
     {
