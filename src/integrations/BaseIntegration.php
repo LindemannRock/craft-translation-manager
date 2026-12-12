@@ -209,9 +209,10 @@ abstract class BaseIntegration extends Component implements TranslationIntegrati
      *
      * @param string $text The text to translate
      * @param string $context The translation context/key
+     * @param string[] $alternativeSources Existing keys accepted for the same wording
      * @return mixed The created/updated translation record, or null if skipped
      */
-    protected function createTranslation(string $text, string $context)
+    protected function createTranslation(string $text, string $context, array $alternativeSources = [])
     {
         $integrationName = $this->getName();
 
@@ -231,7 +232,7 @@ abstract class BaseIntegration extends Component implements TranslationIntegrati
             'context' => $context,
         ]);
 
-        return $this->getTranslationsService()->createOrUpdateTranslation($text, $context);
+        return $this->getTranslationsService()->createOrUpdateTranslation($text, $context, null, $alternativeSources);
     }
 
     /**

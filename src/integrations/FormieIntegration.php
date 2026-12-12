@@ -61,6 +61,19 @@ class FormieIntegration extends BaseIntegration
         $request = Craft::$app->getRequest();
         if ($request instanceof Request && class_exists(\verbb\formie\services\SubmissionWorkflow::class)) {
             $runtime = new FormieRuntimeTranslations();
+            Craft::$app->getView()->on(\craft\web\View::EVENT_BEFORE_RENDER_TEMPLATE, $runtime->applyRecipientLabels(...));
+            // The summary refresh renders a signed submission's field directly, outside renderForm().
+            if ($request->getIsSiteRequest() && $request->getActionSegments() === ['formie', 'fields', 'get-summary-html']) {
+                Craft::$app->getView()->on(\craft\web\View::EVENT_BEFORE_RENDER_TEMPLATE, function(\craft\events\TemplateEvent $event) use ($runtime): void {
+                    $submission = $event->variables['submission'] ?? null;
+                    $form = $event->variables['form'] ?? null;
+                    if ($submission instanceof \verbb\formie\elements\Submission && $form instanceof \verbb\formie\elements\Form
+                        && ($event->variables['field'] ?? null) instanceof \verbb\formie\fields\Summary
+                        && $submission->getForm() === $form && !$this->isFormExcluded($form->handle, $form->title)) {
+                        $runtime->apply($form, $submission->getSite(), true);
+                    }
+                });
+            }
             $apply = function(\verbb\formie\elements\Form $form, bool $forSubmission = false) use ($request, $runtime): void {
                 if ($request->getIsSiteRequest() && !$this->isFormExcluded($form->handle, $form->title)) {
                     $runtime->apply($form, Craft::$app->getSites()->getCurrentSite(), $forSubmission);
@@ -133,7 +146,7 @@ class FormieIntegration extends BaseIntegration
         $captured = $this->captureDefaultTranslations();
 
         foreach ($this->collectTranslationEntries($form) as $entry) {
-            $captured[] = $this->createTranslation($entry['text'], $entry['context']);
+            $captured[] = $this->createTranslation($entry['text'], $entry['context'], $entry['alternatives'] ?? []);
         }
 
         return array_filter($captured); // Remove null entries
@@ -190,6 +203,9 @@ class FormieIntegration extends BaseIntegration
 
             foreach ($this->collectTranslationEntries($form) as $entry) {
                 $activeTexts[$entry['text']] = true;
+                foreach ($entry['alternatives'] ?? [] as $source) {
+                    $activeTexts[$source] = true;
+                }
             }
         }
 
@@ -293,7 +309,7 @@ class FormieIntegration extends BaseIntegration
     /**
      * Collect source strings from a Formie form without mutating storage.
      *
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectTranslationEntries(\verbb\formie\elements\Form $form): array
     {
@@ -307,6 +323,7 @@ class FormieIntegration extends BaseIntegration
 
         foreach ($pages as $index => $page) {
             $pageSettings = $page->getPageSettings();
+            $this->addEntry($entries, $page->label ?? null, "formie.{$formHandle}.page.{$index}.label");
             $buttonContext = $this->buildPageButtonContext($formHandle, $index, $hasMultiplePages);
 
             $this->addEntry($entries, $pageSettings->submitButtonLabel ?? null, "{$buttonContext}.submit");
@@ -330,6 +347,10 @@ class FormieIntegration extends BaseIntegration
                 $this->convertTipTapToHtml($form->settings->errorMessage),
                 "formie.{$formHandle}.message.error"
             );
+        }
+
+        foreach (['limitSubmissionsMessage', 'requireUserMessage', 'scheduleFormPendingMessage', 'scheduleFormExpiredMessage'] as $key) {
+            $this->addEntry($entries, $form->settings->$key ?? null, "formie.{$formHandle}.message.{$key}");
         }
 
         foreach ($this->getFormFields($form) as $field) {
@@ -370,7 +391,7 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectFieldEntries(string $formHandle, $field): array
     {
@@ -382,6 +403,12 @@ class FormieIntegration extends BaseIntegration
         $this->addEntry($entries, property_exists($field, 'instructions') ? $field->instructions : null, "{$context}.instructions");
         $this->addEntry($entries, property_exists($field, 'placeholder') ? $field->placeholder : null, "{$context}.placeholder");
         $this->collectValidationEntries($entries, $field, $context);
+
+        foreach (['otherOptionLabel', 'toggleCheckboxLabel', 'question', 'answerExplanation', 'content'] as $key) {
+            if (property_exists($field, $key)) {
+                $this->addEntry($entries, $field->$key, "{$context}.{$key}");
+            }
+        }
 
         array_push($entries, ...$this->collectFieldTypeSpecificEntries($formHandle, $field));
 
@@ -402,12 +429,19 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @param array<int,array{text:string,context:string}> $entries
+     * @param array<int,array{text:string,context:string,alternatives?:string[]}> $entries
      */
     private function addEntry(array &$entries, mixed $text, string $context): void
     {
+        $alternatives = [];
         if ($text instanceof \verbb\formie\models\RichText) {
-            $text = $text->isEmpty() ? '' : $text->toHtml();
+            if ($text->isEmpty()) {
+                return;
+            }
+            $sources = FormieRuntimeTranslations::richTextSources($text);
+            $keys = array_unique(array_map('trim', iterator_to_array($sources)));
+            $text = array_shift($keys);
+            $alternatives = $keys;
         }
 
         if (!is_scalar($text)) {
@@ -419,14 +453,15 @@ class FormieIntegration extends BaseIntegration
             return;
         }
 
-        $entries[] = [
-            'text' => $text,
-            'context' => $context,
-        ];
+        $entry = ['text' => $text, 'context' => $context];
+        if ($alternatives !== []) {
+            $entry['alternatives'] = $alternatives;
+        }
+        $entries[] = $entry;
     }
 
     /**
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectFieldTypeSpecificEntries(string $formHandle, $field): array
     {
@@ -450,6 +485,20 @@ class FormieIntegration extends BaseIntegration
         }
 
         switch ($fieldClass) {
+            case 'verbb\formie\fields\Survey':
+                $this->collectOptionEntries($entries, "{$context}.row", $field->likertRows ?? []);
+                $this->collectOptionEntries($entries, "{$context}.option", $field->options ?? []);
+                break;
+
+            case 'lindemannrock\formiebookingslotfield\fields\BookingSlot':
+                $this->collectOptionEntries($entries, "{$context}.service", $field->services ?? []);
+                foreach (['dateSelectionLabel', 'slotSelectionLabel', 'serviceSelectionLabel', 'datePlaceholder',
+                    'slotPlaceholder', 'servicePlaceholder', 'fullSlotErrorMessage', 'capacityTemplate', 'fullyBookedText', ] as $key) {
+                    $this->addEntry($entries, $field->$key ?? null, "{$context}.{$key}");
+                }
+                break;
+
+            case 'verbb\formie\fields\Quiz':
             case 'verbb\formie\fields\Dropdown':
             case 'verbb\formie\fields\Radio':
             case 'verbb\formie\fields\Checkboxes':
@@ -465,7 +514,9 @@ class FormieIntegration extends BaseIntegration
             case 'verbb\formie\fields\Agree':
                 $this->addEntry(
                     $entries,
-                    method_exists($field, 'getDescriptionHtml') ? (string)$field->getDescriptionHtml() : null,
+                    ($field->description ?? null) instanceof \verbb\formie\models\RichText
+                        ? $field->description
+                        : (method_exists($field, 'getDescriptionHtml') ? (string)$field->getDescriptionHtml() : null),
                     "{$context}.description"
                 );
                 $this->addEntry($entries, property_exists($field, 'checkedValue') ? $field->checkedValue : null, "{$context}.checkedValue");
@@ -615,7 +666,7 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @param array<int,array{text:string,context:string}> $entries
+     * @param array<int,array{text:string,context:string,alternatives?:string[]}> $entries
      */
     private function collectOptionEntries(array &$entries, string $context, mixed $options): void
     {
@@ -628,6 +679,9 @@ class FormieIntegration extends BaseIntegration
                 continue;
             }
 
+            if (!empty($option['optgroup']) && is_string($option['optgroup'])) {
+                $this->addEntry($entries, $option['optgroup'], "{$context}.group.{$index}");
+            }
             $label = $option['label'] ?? null;
             $optionValue = $option['value'] ?? (is_scalar($label) ? (string)$label : (string)$index);
             $optionValue = $this->normalizeContextSegment((string)$optionValue);
@@ -636,7 +690,7 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectLegacyCompoundFieldEntries(string $formHandle, $field): array
     {
@@ -688,7 +742,7 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectTableColumnEntries(string $formHandle, $field): array
     {
@@ -716,7 +770,7 @@ class FormieIntegration extends BaseIntegration
     }
 
     /**
-     * @return array<int,array{text:string,context:string}>
+     * @return array<int,array{text:string,context:string,alternatives?:string[]}>
      */
     private function collectNestedSubFieldEntries(string $formHandle, $field): array
     {
@@ -871,10 +925,10 @@ class FormieIntegration extends BaseIntegration
     /**
      * Convert TipTap JSON to clean HTML
      */
-    private function convertTipTapToHtml($content): string
+    private function convertTipTapToHtml($content): string|\verbb\formie\models\RichText
     {
         if ($content instanceof \verbb\formie\models\RichText) {
-            return $content->isEmpty() ? '' : $content->toHtml();
+            return $content;
         }
 
         if (empty($content)) {

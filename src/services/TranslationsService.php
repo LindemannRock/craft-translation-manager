@@ -425,9 +425,11 @@ class TranslationsService extends Component
 
     /**
      * Create or update a translation
-     * Automatically skips text that is not in the source language
+     * Automatically skips text that is not in the source language.
+     *
+     * @param string[] $alternativeSources Exact equivalent keys accepted by the provider, in lookup order.
      */
-    public function createOrUpdateTranslation(string $text, string $context = 'site', ?string $category = null): ?TranslationRecord
+    public function createOrUpdateTranslation(string $text, string $context = 'site', ?string $category = null, array $alternativeSources = []): ?TranslationRecord
     {
         // Determine category: use provided, derive from context, or use primary category
         if ($category === null) {
@@ -476,7 +478,7 @@ class TranslationsService extends Component
         $hash = md5($text);
 
         // Multi-site support - create translations for ALL sites
-        return $this->createOrUpdateMultiSiteTranslation($text, $hash, $context, $category);
+        return $this->createOrUpdateMultiSiteTranslation($text, $hash, $context, $category, $alternativeSources);
     }
 
     /**
@@ -512,7 +514,7 @@ class TranslationsService extends Component
      *   `unused`. Rule: non-empty `translation` → `translated`,
      *   else → `pending`.
      */
-    private function createOrUpdateMultiSiteTranslation(string $text, string $hash, string $context, string $category): ?TranslationRecord
+    private function createOrUpdateMultiSiteTranslation(string $text, string $hash, string $context, string $category, array $alternativeSources): ?TranslationRecord
     {
         $languages = TranslationManager::getInstance()->getUniqueLanguages();
         if (!$languages) {
@@ -522,23 +524,32 @@ class TranslationsService extends Component
         $now = Db::prepareDateForDb(new \DateTime());
 
         // 1. Single SELECT for every language in this category.
-        /** @var TranslationRecord[] $existing */
-        $existing = TranslationRecord::find()
+        $sourceOrder = array_flip([$text, ...$alternativeSources]);
+        /** @var TranslationRecord[] $rows */
+        $rows = TranslationRecord::find()
             ->where([
-                'sourceHash' => $hash,
+                'sourceHash' => array_map('md5', array_keys($sourceOrder)),
                 'category' => $category,
                 'language' => $languages,
             ])
-            ->indexBy('language')
             ->all();
+
+        // Keep one capture per language. Different sites may already use different keys.
+        $preferred = [];
+        foreach ($rows as $row) {
+            $previous = $preferred[$row->language] ?? null;
+            if (isset($sourceOrder[$row->source]) && ($previous === null || $sourceOrder[$row->source] < $sourceOrder[$previous->source])) {
+                $preferred[$row->language] = $row;
+            }
+        }
 
         $existingIds = array_map(
             static fn(TranslationRecord $r): int => (int) $r->id,
-            array_values($existing),
+            array_values($preferred),
         );
         $unusedTranslatedIds = [];
         $unusedPendingIds = [];
-        foreach ($existing as $record) {
+        foreach ($preferred as $record) {
             if ($record->status !== 'unused') {
                 continue;
             }
@@ -565,7 +576,7 @@ class TranslationsService extends Component
 
         $newRows = [];
         foreach ($languages as $language) {
-            if (isset($existing[$language])) {
+            if (isset($preferred[$language])) {
                 continue;
             }
             $newRows[] = [
@@ -634,7 +645,7 @@ class TranslationsService extends Component
         // stale after the bulk UPDATEs above (usageCount/lastUsed/context/
         // dateUpdated/status no longer reflect DB state).
         return TranslationRecord::findOne([
-            'sourceHash' => $hash,
+            'sourceHash' => $preferred[$languages[0]]->sourceHash ?? $hash,
             'language' => $languages[0],
             'category' => $category,
         ]);

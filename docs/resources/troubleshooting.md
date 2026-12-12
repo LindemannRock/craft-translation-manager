@@ -68,7 +68,7 @@ If provider strings are captured but still render in the source language, regene
 
 ## A Formie 4 label or message still shows English
 
-Check the language of the Craft site serving the form and the translation in the `formie` category. With the PHP files runtime source, generate that language’s `formie.php` after editing the catalog. If just one form still differs, check whether it has explicit wording for that property in Formie’s site settings. To check, open the form on that site and submit it with a required field empty. A label saved for the site should appear on both pages. The field error and banner can still use the shared catalog when they have no site-specific wording.
+Check the language of the Craft site serving the form and the translation in the `formie` category. With the PHP files runtime source, generate that language’s `formie.php` after editing the catalog. If just one form still differs, check whether it has explicit wording for that property in Formie’s site settings. To check, open the form on that site and submit it with a required field empty. A label saved for the site should appear on both pages. The field error and banner can still use the shared catalog when they have no site-specific wording. After a Formie 4 upgrade, existing paragraph-based thank-you messages can keep their saved translations. If a save or rescan previously marked a configured paragraph message unused, run **Rescan all forms** to restore its saved translation. Regenerate Formie’s PHP files if your site uses them. If a translated confirmation ends early, check the complete target-language text in the catalog, including each paragraph.
 
 ## Import Blocked by Security
 

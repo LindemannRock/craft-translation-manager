@@ -2,12 +2,12 @@
     "schemaVersion": 1,
     "declared": {
         "integrationClasses": 58,
-        "testMethods": 304,
+        "testMethods": 305,
         "allowedIdentifierDebt": []
     },
     "executedMinimum": {
-        "tests": 383,
-        "assertions": 3420,
+        "tests": 384,
+        "assertions": 3461,
         "errors": 0,
         "failures": 0,
         "skipped": 1,

@@ -14,9 +14,9 @@ Enable Formie integration under **Translation Manager → Settings → Integrati
 
 On Formie 3.1.14 and later in the 3.x line, the stock templates look up authored form text in the `formie` translation category.
 
-On Formie 4, the default server-rendered form uses the active Craft site's catalog for field labels and placeholders. When a visitor submits the form, custom field validation messages, the general error banner, and the success message use the same catalog. Translate an English phrase once to share it across forms. Keep formatting and Formie placeholders such as `{label}` or `{field:answer}` in the translation so Formie can insert the current label or submitted answer.
+On Formie 4, the default server-rendered form uses the active Craft site's catalog for field labels, instructions, placeholders, authored choices, table headings, and page and button wording. A translated choice keeps its original submitted value. Recipients fields also keep their signed routing values. When a visitor submits the form, custom field validation messages, the general error banner, and the success message use the same catalog. Translate an English phrase once to share it across forms. Keep formatting and Formie placeholders such as `{label}` or `{field:answer}` in the translation so Formie can insert the current label or submitted answer.
 
-Explicit wording set in Formie for that site takes precedence for each property. When a translation is missing, Formie uses its usual wording. English source forms and submitted values remain available as authored and entered. Other captured text, including option labels and buttons, still depends on how the template renders it.
+Explicit wording set in Formie for that site takes precedence for each property. When a translation is missing, Formie uses its usual wording. English source forms and submitted values remain available as authored and entered. Migrated confirmation and error messages can use existing catalog entries keyed by the original paragraph HTML.
 
 See [Integrations overview](overview.md) for the shared provider lifecycle, permissions, generation, maintenance, and import/export behavior.
 
@@ -111,6 +111,8 @@ ddev craft translation-manager/translations/generate-provider formie
 ```
 
 Generating files is required for `php-files` mode. Keep it in place for `hybrid` too, because database rows protect the live frontend runtime while `formie.php` supplies fallback values for missing database rows.
+
+Saving or rescanning forms keeps an existing paragraph-based confirmation or error active while any included form uses it. New captures reuse an existing message key for each language.
 
 ## Testing checklist
 
