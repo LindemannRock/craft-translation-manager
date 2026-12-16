@@ -2,6 +2,10 @@
 
 Solutions to common issues and debugging tips.
 
+## Why are some labels still in English after I select Bokmål?
+
+Check that your account **Language** is Norwegian Bokmål. Changing the formatting locale alone leaves the interface language unchanged. If you use custom translations, check the [Bokmål override path](translations.md) for this plugin. Shared controls use `translations/nb/lindemannrock-base.php`.
+
 ## Search Not Finding Translations
 
 - Check the **Type** filter is set to "All Types"

@@ -21,7 +21,7 @@ function packageFixture() {
     const repository = path.join(root, 'repository');
     const clone = spawnSync('git', ['clone', '--no-hardlinks', '--quiet', packageRoot, repository], {encoding: 'utf8'});
     assert.equal(clone.status, 0, clone.stderr);
-    for (const relativePath of ['.gitignore', '.gitattributes', autoSaveDelayMigration, 'src/integrations/FormieRuntimeTranslations.php']) {
+    for (const relativePath of ['.gitignore', '.gitattributes', autoSaveDelayMigration, 'src/integrations/FormieRuntimeTranslations.php', 'src/translations/nb/translation-manager.php']) {
         mkdirSync(path.dirname(path.join(repository, relativePath)), {recursive: true});
         cpSync(path.join(packageRoot, relativePath), path.join(repository, relativePath));
     }
@@ -52,6 +52,8 @@ test('customer archive preserves the approved current-candidate runtime boundary
     let temporaryPath = '';
     const files = checkPackageExport(packageRoot, {onTemporaryPath: (value) => { temporaryPath = value; }});
     assert.equal(files.length, approvedCustomerArchiveFileCount);
+    assert.equal(files.includes('src/translations/no/translation-manager.php'), true);
+    assert.equal(files.includes('src/translations/nb/translation-manager.php'), true);
     assert.equal(files.includes('composer.json'), true);
     assert.equal(files.includes('src/TranslationManager.php'), true);
     assert.equal(files.includes('tests/TestCase.php'), false);
