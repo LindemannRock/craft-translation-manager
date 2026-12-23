@@ -1,4 +1,4 @@
-name: CI
+name: Translation Manager CI
 
 on:
   pull_request:
