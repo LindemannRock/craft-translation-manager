@@ -2,6 +2,10 @@
 
 Solutions to common issues and debugging tips.
 
+## Why did Excel change a translation key?
+
+An older workbook may show `1E5` as `100000`. Check the key in **Translations** before importing the file. Update the plugin and its LindemannRock Base dependency together, then download a fresh Excel file. Older workbooks cannot recover the original text. If Excel export rejects a value it cannot preserve, use JSON if enabled.
+
 ## Why are some labels still in English after I select Bokmål?
 
 Check that your account **Language** is Norwegian Bokmål. Changing the formatting locale alone leaves the interface language unchanged. If you use custom translations, check the [Bokmål override path](translations.md) for this plugin. Shared controls use `translations/nb/lindemannrock-base.php`.

@@ -78,6 +78,7 @@ class ExportController extends Controller
                 filename: $filename,
                 dateColumns: $export['dateColumns'],
                 excelOptions: [
+                    'literalStrings' => true,
                     'sheetTitle' => Craft::t('translation-manager', 'Translations'),
                 ],
             );
@@ -128,6 +129,7 @@ class ExportController extends Controller
             filename: $filename,
             dateColumns: $export['dateColumns'],
             excelOptions: [
+                'literalStrings' => true,
                 'sheetTitle' => Craft::t('translation-manager', 'Translations'),
             ],
         );

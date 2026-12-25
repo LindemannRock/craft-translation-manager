@@ -47,6 +47,8 @@ The **Translations** screen has its own **Export** menu that respects whatever y
 
 To export just a subset, tick the rows you want first — the button shows the count, e.g. **Export (12)**, and the download contains only those rows, still honouring your active filters. Leave everything unticked to export the full filtered set.
 
+In Excel, keys, translations, context and language codes stay as text. A translation of `12.00` keeps both trailing zeros, even if every other value in the column looks numeric.
+
 Exports are protected against CSV injection — leading special characters are prefixed so spreadsheet applications can't execute them as formulas.
 
 ## CSV import
