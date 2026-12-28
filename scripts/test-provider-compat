@@ -9,7 +9,8 @@ Usage:
 Examples:
   scripts/test-provider-compat formie
   scripts/test-provider-compat freeform
-  scripts/test-provider-compat formie '4.0.0-beta.8' '^5.10' dev-main
+  scripts/test-provider-compat formie '4.7.0' '5.12.7' dev-main
+  scripts/test-provider-compat formie '^3.1.14' '^5.12.7' dev-main
 
 What it does:
   1. Creates a disposable Craft install through scripts/test-craft-compat.
@@ -39,7 +40,8 @@ case "$PROVIDER" in
   formie)
     PROVIDER_PACKAGE="verbb/formie"
     PROVIDER_HANDLE="formie"
-    PROVIDER_CONSTRAINT="^3.1.14"
+    PROVIDER_CONSTRAINT="^4.7.0"
+    CRAFT_CONSTRAINT="^5.12.7"
     ;;
   freeform)
     PROVIDER_PACKAGE="solspace/craft-freeform"
@@ -93,7 +95,22 @@ while [[ $# -gt 0 ]]; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SMOKE_COMMAND="composer config --json repositories.local-plugin '{\"type\":\"path\",\"url\":\"vendor/lindemannrock/craft-translation-manager\",\"options\":{\"symlink\":false}}' && composer require ${PROVIDER_PACKAGE}:${PROVIDER_CONSTRAINT} --no-interaction --no-scripts --update-with-all-dependencies && php craft plugin/install ${PROVIDER_HANDLE} && php craft translation-manager/translations/capture-provider ${PROVIDER_HANDLE}"
+# The generic runner installs from a host path. Composer runs again inside
+# DDEV, where that path is unavailable. Keep a copy outside vendor so an
+# update can reinstall the same candidate, including its requested version.
+REPOSITORY="$(php -r 'echo escapeshellarg(json_encode([
+    "type" => "path",
+    "url" => ".craft-compat/provider-candidate",
+    "options" => ["symlink" => false, "versions" => ["lindemannrock/craft-translation-manager" => $argv[1]]],
+], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));' "$PLUGIN_VERSION")"
+PROVIDER_REQUIREMENT="$(php -r 'echo escapeshellarg($argv[1]);' "$PROVIDER_PACKAGE:$PROVIDER_CONSTRAINT")"
+printf -v SMOKE_COMMAND 'set -eu
+cp -R vendor/lindemannrock/craft-translation-manager .craft-compat/provider-candidate
+composer config --json repositories.local-package %s
+composer require %s --no-interaction --no-scripts --update-with-all-dependencies
+php craft plugin/install %q
+php craft translation-manager/translations/capture-provider %q' \
+  "$REPOSITORY" "$PROVIDER_REQUIREMENT" "$PROVIDER_HANDLE" "$PROVIDER_HANDLE"
 
 "$SCRIPT_DIR/test-craft-compat" "$CRAFT_CONSTRAINT" "$PLUGIN_VERSION" \
   --install \
