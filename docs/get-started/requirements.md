@@ -23,7 +23,7 @@ Translation Manager can capture provider strings when these form plugins are ins
 | Provider | Supported versions on Craft 5 | Notes |
 |----------|--------------------------|-------|
 | [Formie](https://verbb.io/craft-plugins/formie/features) | 3.x from 3.1.14, or 4.x from 4.7.0 | Captures Formie form, page, field, option, and button text. |
-| [Freeform](https://plugins.craftcms.com/freeform) | 5.x from 5.15.6.1 | Works with any Freeform edition supported by that version. |
+| [Freeform](https://plugins.craftcms.com/freeform) | 5.x from 5.19.13 | Works with any Freeform edition supported by that version. |
 
 ## Upgrading to Formie 4.7.0
 

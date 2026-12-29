@@ -32,7 +32,7 @@ fi
 PROVIDER="$1"
 shift
 
-CRAFT_CONSTRAINT="^5.10"
+CRAFT_CONSTRAINT="^5.12.7"
 PLUGIN_VERSION="dev-main"
 PHP_VERSION="8.3"
 
@@ -41,12 +41,11 @@ case "$PROVIDER" in
     PROVIDER_PACKAGE="verbb/formie"
     PROVIDER_HANDLE="formie"
     PROVIDER_CONSTRAINT="^4.7.0"
-    CRAFT_CONSTRAINT="^5.12.7"
     ;;
   freeform)
     PROVIDER_PACKAGE="solspace/craft-freeform"
     PROVIDER_HANDLE="freeform"
-    PROVIDER_CONSTRAINT="^5.15.6.1"
+    PROVIDER_CONSTRAINT="^5.19.13"
     ;;
   *)
     echo "Unknown provider: $PROVIDER" >&2

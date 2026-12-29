@@ -12,7 +12,7 @@ Manage your [Freeform](https://plugins.craftcms.com/freeform) form translations 
 
 Enable Freeform integration under **Translation Manager → Settings → Integrations** → **Enable Freeform Integration**. The Freeform section appears only when the Freeform plugin is installed and enabled.
 
-The Craft 5 integration is verified with Freeform 5.15.6.1+.
+Use Freeform 5.19.13 or later in the 5.x series. If you already use Freeform, update it separately. Installing Translation Manager does not update Freeform.
 
 See [Integrations overview](overview.md) for the shared provider lifecycle, permissions, generation, maintenance, and import/export behavior.
 

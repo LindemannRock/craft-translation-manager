@@ -96,11 +96,13 @@ test('Composer declares the release dependency and directly invoked PHPStan floo
     assert.equal(composer.require['lindemannrock/craft-logging-library'], '^5.21.4');
     assert.equal(composer.require['verbb/formie'], undefined);
     assert.equal(composer['require-dev']['verbb/formie'], '^4.7.0');
+    assert.equal(composer.require['solspace/craft-freeform'], undefined);
+    assert.equal(composer['require-dev']['solspace/craft-freeform'], '^5.19.13');
     assert.equal(composer['require-dev']['craftcms/phpstan'], 'dev-main');
     assert.equal(composer['require-dev']['phpstan/phpstan'], '^1.12.33');
 });
 
-test('Formie compatibility defaults to the 4.x floor and accepts the supported 3.x range', () => {
+test('provider compatibility uses the supported floors and accepts the Formie 3.x range', () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'translation-manager-provider-'));
     try {
         const wrapper = path.join(root, 'test-provider-compat');
@@ -116,12 +118,16 @@ bash -c "$2"
 `, {mode: 0o700});
         mkdirSync(path.join(root, 'vendor/lindemannrock/craft-translation-manager'), {recursive: true});
         cpSync(path.join(pluginRoot, 'composer.json'), path.join(root, 'vendor/lindemannrock/craft-translation-manager/composer.json'));
-        for (const [args, constraint] of [[[], '^4.7.0'], [['^3.1.14'], '^3.1.14']]) {
+        for (const [args, requirement] of [
+            [['formie'], 'verbb/formie:^4.7.0'],
+            [['formie', '^3.1.14'], 'verbb/formie:^3.1.14'],
+            [['freeform'], 'solspace/craft-freeform:^5.19.13'],
+        ]) {
             const copy = path.join(root, '.craft-compat');
             mkdirSync(copy);
-            const output = execFileSync('bash', [wrapper, 'formie', ...args], {cwd: root, encoding: 'utf8'}).trim().split('\n');
+            const output = execFileSync('bash', [wrapper, ...args], {cwd: root, encoding: 'utf8'}).trim().split('\n');
             assert.equal(output[0], '^5.12.7');
-            assert.ok(output.includes(`verbb/formie:${constraint}`));
+            assert.ok(output.includes(requirement));
             const repository = JSON.parse(output[output.indexOf('repositories.local-package') + 1]);
             assert.equal(repository.options.versions['lindemannrock/craft-translation-manager'], 'dev-main');
             assert.equal(readFileSync(path.join(root, repository.url, 'composer.json'), 'utf8'), readFileSync(path.join(pluginRoot, 'composer.json'), 'utf8'));

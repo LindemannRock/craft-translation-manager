@@ -20,7 +20,7 @@ use lindemannrock\translationmanager\TranslationManager;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 
 /**
- * @since 5.38.0
+ * @since 5.37.3
  */
 final class TranslationWorkbookTest extends TestCase
 {
