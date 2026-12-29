@@ -1,6 +1,6 @@
 # Changelog
 
-## [5.37.3](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.2...v5.37.3) (2026-12-29)
+## [5.37.3](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.2...v5.37.3) - 2026-12-29
 
 
 ### Fixed
