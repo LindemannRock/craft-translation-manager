@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.37.3](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.2...v5.37.3) (2026-12-29)
+
+
+### Fixed
+
+* **cp:** display Norwegian Bokmål for Craft accounts ([57debbf](https://github.com/LindemannRock/craft-translation-manager/commit/57debbfc9c14e6dc2471ad9f0a6e04585c2ae468))
+* **deps:** require Base 5.44.0 and Logging Library 5.21.4 ([bb52c8d](https://github.com/LindemannRock/craft-translation-manager/commit/bb52c8db655c3300bf286ccf03328313a4ec7f54))
+* **deps:** require Craft 5.12.7 ([3c36ddb](https://github.com/LindemannRock/craft-translation-manager/commit/3c36ddb721a3d4f711f7a353b5789786be311401))
+* **import-export:** preserve translation keys and text in Excel exports ([1f878d2](https://github.com/LindemannRock/craft-translation-manager/commit/1f878d22c63f2149e4ed2207764a9ec1037d525e))
+* **integrations:** raise the supported Formie 4 minimum to 4.7.0 ([f0e87b9](https://github.com/LindemannRock/craft-translation-manager/commit/f0e87b92c82b280223f2c81b40009dae08a3070e))
+* **integrations:** raise the supported Freeform 5 minimum to 5.19.13 ([6d98fe7](https://github.com/LindemannRock/craft-translation-manager/commit/6d98fe7742a34062d28aa9bee3af7e00938b1775))
+
 ## [5.37.2](https://github.com/LindemannRock/craft-translation-manager/compare/v5.37.1...v5.37.2) - 2026-12-12
 
 
